@@ -11,11 +11,13 @@
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
         .tab-active { @apply bg-white shadow-sm text-indigo-600; }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
+        /* Soporte estético para el menú colapsable */
+        details > summary { list-style: none; }
+        details > summary::-webkit-details-marker { display: none; }
     </style>
 </head>
 <body class="bg-[#F8FAFC] text-slate-900 min-h-screen">
 
-    <!-- Compact Header (Barra de Estado) -->
     <nav id="top-bar" class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 py-3 flex justify-between items-center animate-in fade-in slide-in-from-top duration-500">
         <div class="flex items-center space-x-4">
             <span class="text-sm font-bold text-indigo-600">META GENERATOR</span>
@@ -30,10 +32,8 @@
         </button>
     </nav>
 
-    <!-- Main Dashboard -->
     <main id="app-main" class="max-w-5xl mx-auto px-4 pt-8 pb-20 space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700">
 
-        <!-- Filtros Inteligentes -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
             <div class="flex flex-col md:flex-row md:items-end space-y-4 md:space-y-0 md:space-x-4">
                 <div class="flex-1 space-y-1">
@@ -53,24 +53,24 @@
             </div>
         </div>
 
-        <!-- Inconsistencies Alert Area -->
         <div id="data-alerts-container" class="hidden bg-orange-50 border border-orange-200 rounded-2xl p-4 flex items-start space-x-3 text-orange-800">
             <svg class="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
             <p class="text-sm" id="alerts-text"></p>
         </div>
 
-        <!-- Result Section -->
         <div id="results-area" class="space-y-6">
-            <!-- Dinámico -->
-        </div>
+            </div>
 
     </main>
 
     <script>
+        // URL de tu Google Apps Script de Producción
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbww6M3aIPyUR0MgpmujcMKMLvkwGiudDd4D-Xdl4wDCw_yQ546oy1Yvutfv2QTTswlsbg/exec';
+
         // ID público del Spreadsheet de Google
         const GOOGLE_SHEET_ID = '1OLKxIKRIGwAm2BLEVohHIl-Tny15jMOLrG_IjH5zvnY';
 
-        // Configuración por defecto mapeada directamente al formato de columnas del CSV exportado
+        // Configuración mapeada incorporando el ecosistema de excepciones
         const fieldConfig = {
             coach: { label: 'Coach', aliases: ['COACH'], value: '' },
             sucursal: { label: 'Sede', aliases: ['SUCURSAL'], value: '' },
@@ -82,7 +82,10 @@
             bucket: { label: 'Bucket', aliases: ['BUCKET'], value: '' },
             horario: { label: 'Horario', aliases: ['HORARIO'], value: '' },
             telefono: { label: 'Teléfono', aliases: ['TELÉFONO'], value: '' },
-            areaCode: { label: 'Código de Área', aliases: ['NUMERO AREA'], value: '' }
+            areaCode: { label: 'Código de Área', aliases: ['NUMERO AREA'], value: '' },
+            // Columnas agregadas mapeadas con tu archivo real de Sheets
+            estadoExcepcion: { label: 'Estado Excepción', aliases: ['ESTADO EXCEPCION', 'STATUS EXCEPCION', 'EXCEPCION'], value: '' },
+            comentarioKath: { label: 'Comentario Kath', aliases: ['COMENTARIO KATH', 'OBSERVACIONES KATH'], value: '' }
         };
 
         let workbook = null;
@@ -111,7 +114,6 @@
             }
 
             try {
-                // Exportación directa a formato CSV del Google Sheet de producción
                 const sheetUrl = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/export?format=csv`;
                 const response = await fetch(sheetUrl);
                 if (!response.ok) throw new Error('No se pudo establecer conexión de red con el archivo de Google Sheets.');
@@ -129,7 +131,6 @@
                         <div class="p-8 text-center bg-white rounded-2xl border border-red-200 shadow-sm text-red-500">
                             <p class="font-semibold">Error al conectar con la hoja en línea de Google Sheets</p>
                             <p class="text-xs text-slate-400 mt-2">${error.message}</p>
-                            <p class="text-xs text-slate-400 mt-1">Por favor verifica que la hoja tenga permisos para que cualquier persona con el enlace pueda leer.</p>
                         </div>
                     `;
                 }
@@ -151,7 +152,7 @@
             }
         }
 
-        // --- Auto-mapeo inteligente tras bambalinas ---
+        // --- Auto-mapeo inteligente ---
         function autoMapColumns(headers) {
             Object.keys(fieldConfig).forEach(key => {
                 const field = fieldConfig[key];
@@ -164,11 +165,9 @@
             });
         }
 
-        // --- Cálculo dinámico de Edad ultra-robusto ---
+        // --- Cálculo dinámico de Edad ---
         function calculateAge(birthDateValue) {
-            if (birthDateValue === null || birthDateValue === undefined) {
-                return 18; // Retorno base por defecto para asegurar inclusión de registros vacíos
-            }
+            if (birthDateValue === null || birthDateValue === undefined) return 18;
             
             let birthYear = 0;
             const currentYear = new Date().getFullYear(); // 2026
@@ -176,17 +175,12 @@
             if (birthDateValue instanceof Date) {
                 birthYear = birthDateValue.getFullYear();
             } else if (typeof birthDateValue === 'number' && birthDateValue < 100000) {
-                // Conversión de código de número de serie de Excel a fecha nativa
                 const dateObj = new Date((birthDateValue - 25569) * 86400000);
                 birthYear = isNaN(dateObj.getTime()) ? 0 : dateObj.getFullYear();
             } else {
                 const strVal = String(birthDateValue).trim();
-                // Manejo de marcadores de posición, celdas vacías o fechas inválidas genéricas
-                if (!strVal || strVal === '' || strVal.startsWith('0000')) {
-                    return 18; // Edad por defecto para forzar su inclusión
-                }
+                if (!strVal || strVal === '' || strVal.startsWith('0000')) return 18;
                 
-                // Extracción flexible mediante expresión regular sin anclaje de inicio (DD/MM/YYYY o YYYY-MM-DD)
                 const match = strVal.match(/(\d{4})/);
                 if (match) {
                     birthYear = parseInt(match[1], 10);
@@ -196,24 +190,15 @@
                 }
             }
             
-            if (!birthYear || birthYear <= 0) {
-                return 18; // Fallback seguro
-            }
-            
+            if (!birthYear || birthYear <= 0) return 18;
             const age = currentYear - birthYear;
-            
-            // Validación de límites lógicos
-            if (age <= 0 || age > 120) {
-                return 18; // Fallback ante resultados ilógicos o negativos
-            }
+            if (age <= 0 || age > 120) return 18;
             
             return age;
         }
 
         function updateDashboard() {
             const f = fieldConfig;
-
-            // Identificación de inconsistencias/vacíos que requirieron autogestión
             let alerts = 0;
             if (f.edad.value && f.bucket.value) {
                 alerts = activeData.filter(r => {
@@ -227,7 +212,7 @@
             const container = document.getElementById('data-alerts-container');
             if (alerts > 0) {
                 container.classList.remove('hidden');
-                document.getElementById('alerts-text').textContent = `Se detectaron ${alerts} alumnos con fecha de nacimiento vacía o genérica. Estos registros han sido autogestionados asignándoles una edad base por defecto (18 años) para garantizar su inclusión y conteo correcto en las métricas globales de meta de contratación.`;
+                document.getElementById('alerts-text').textContent = `Se detectaron ${alerts} alumnos con fecha de nacimiento vacía o genérica. Estos registros han sido autogestionados asignándoles una edad base por defecto (18 años) para garantizar su inclusión.`;
             } else {
                 container.classList.add('hidden');
             }
@@ -296,7 +281,7 @@
             });
         }
 
-        // --- Generador de Datos Tabulares (TSV) para el Portapapeles ---
+        // --- Generador de Datos Tabulares (TSV) ---
         function generateTSVData(list) {
             const f = fieldConfig;
             let tsv = "Estudiante\tHorario\tDías (Tenure)\tEnlace de Seguimiento\n";
@@ -313,34 +298,46 @@
             return tsv;
         }
 
+        // --- ARQUITECTURA DE RENDERING Y FILTRADO CON EXCEPCIONES ---
         function createMessageCard(entityName, type) {
             const f = fieldConfig;
             const students = activeData.filter(r => r[f.coach.value] === entityName);
             
             let filteredList = [];
+            let removedList = []; // Gaveta exclusiva para los aprobados históricamente por Kath
             let totalPossible = 0;
             let currentHired = 0;
 
             if (viewMode === 'meta') {
+                // Primero extraemos a todos los removidos oficiales del pool general
+                removedList = students.filter(s => {
+                    const estadoExc = String(s[f.estadoExcepcion.value] || '').toUpperCase().trim();
+                    return estadoExc === 'REMOVIDO';
+                });
+
                 filteredList = students.filter(s => {
+                    const estadoExc = String(s[f.estadoExcepcion.value] || '').toUpperCase().trim();
+                    
+                    // Si Kath ya lo aprobó como REMOVIDO, queda totalmente fuera de las tablas activas y de la meta
+                    if (estadoExc === 'REMOVIDO') return false;
+
                     const bucket = String(s[f.bucket.value] || '').toLowerCase().replace(/\s/g, '');
                     const isAdvanced = bucket.includes('2mesesomás');
-                    
-                    // Condición dinámica de edad >= 18 mediante la resta del año de nacimiento
                     const age = calculateAge(s[f.edad.value]);
                     const isAdult = age >= 18;
-                    
                     const hiredStatus = String(s[f.hired.value] || '').toUpperCase().trim();
                     const isNotHired = hiredStatus === 'NOT HIRED';
                     const fodo = String(s[f.fodo.value] || '').toLowerCase().trim();
                     const isFodoValid = ['aplica a meta', 'no definido', 'discrepancia'].includes(fodo);
 
+                    // Importante: Si está en PENDIENTE, sigue contando en la meta global hasta ser auditado
                     if (isAdvanced && isAdult && isFodoValid) totalPossible++;
                     if (isAdvanced && isAdult && hiredStatus === 'HIRED') currentHired++;
 
                     return isAdvanced && isAdult && isNotHired && isFodoValid;
                 });
             } else {
+                // Modo Backup
                 filteredList = students.filter(s => {
                     const bucket = String(s[f.bucket.value] || '').toLowerCase().replace(/\s/g, '');
                     const isNew = bucket.includes('0-2meses');
@@ -349,11 +346,11 @@
                 });
             }
 
-            const goalNumber = Math.round(filteredList.length * 0.8);
+            const goalNumber = Math.round(totalPossible * 0.8);
             const card = document.createElement('div');
-            card.className = "bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500";
+            card.className = "bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500 mb-6";
             
-            const progressPercent = totalPossible > 0 ? (currentHired / (currentHired + goalNumber)) * 100 : 0;
+            const progressPercent = totalPossible > 0 ? (currentHired / totalPossible) * 100 : 0;
 
             card.innerHTML = `
                 <div class="p-6">
@@ -373,8 +370,8 @@
                     ${viewMode === 'meta' ? `
                     <div class="mb-6">
                         <div class="flex justify-between text-[10px] font-bold text-slate-400 uppercase mb-1">
-                            <span>Avance Hacia Meta</span>
-                            <span>${currentHired} / ${currentHired + goalNumber} contratados</span>
+                            <span>Avance Hacia Meta (80%)</span>
+                            <span>${currentHired} / ${totalPossible} contratados</span>
                         </div>
                         <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                             <div class="bg-indigo-600 h-full transition-all duration-1000" style="width: ${progressPercent}%"></div>
@@ -386,21 +383,21 @@
                         <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Lista de Trainees Calificados</h4>
                     </div>
 
-                    <!-- Nueva Estructura de Tabla Responsiva -->
                     <div class="overflow-x-auto border border-slate-100 rounded-xl bg-slate-50">
-                        <table class="w-full text-left border-collapse text-xs">
+                        <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
                             <thead>
                                 <tr class="border-b border-slate-200 bg-slate-100/75 text-slate-500 font-bold uppercase tracking-wider">
                                     <th class="p-3">Nombre/Estudiante</th>
                                     <th class="p-3">Horario</th>
                                     <th class="p-3">Días (Tenure)</th>
                                     <th class="p-3 text-center">Enlace de Seguimiento</th>
+                                    <th class="p-3 text-center">Acciones de Gestión</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 ${filteredList.length === 0 ? `
                                     <tr>
-                                        <td colspan="4" class="p-4 text-center text-slate-400 italic">No hay trainees calificados para mostrar.</td>
+                                        <td colspan="5" class="p-4 text-center text-slate-400 italic">No hay trainees calificados para mostrar.</td>
                                     </tr>
                                 ` : filteredList.map(s => {
                                     const name = s[f.nombre.value] || 'Sin Nombre';
@@ -411,18 +408,33 @@
                                     const countryCode = areaCode || '502';
                                     const waUrl = phone ? `https://wa.me/${countryCode}${phone}` : '';
                                     
+                                    const estadoExc = String(s[f.estadoExcepcion.value] || '').toUpperCase().trim();
+                                    const comentarioK = String(s[f.comentarioKath.value] || '').trim();
+                                    
+                                    // Limpieza de caracteres especiales para evitar romper los strings en el evento onClick
+                                    const safeName = name.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                                    const safeEntity = entityName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                                    
                                     return `
                                         <tr class="hover:bg-slate-50/50 transition-colors">
-                                            <td class="p-3 font-semibold text-slate-700">${name}</td>
+                                            <td class="p-3">
+                                                <div class="font-semibold text-slate-700">${name}</div>
+                                                ${(!estadoExc && comentarioK) ? `<div class="text-[10px] text-red-500 mt-1 font-medium bg-red-50 py-0.5 px-2 rounded inline-block">❌ Rechazado por Kath: "${comentarioK}"</div>` : ''}
+                                            </td>
                                             <td class="p-3 text-slate-500">${schedule}</td>
                                             <td class="p-3 text-slate-500 font-medium">${days} d</td>
                                             <td class="p-3 text-center">
                                                 ${waUrl ? `
                                                     <a href="${waUrl}" target="_blank" class="inline-flex items-center gap-1 bg-green-500 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold hover:bg-green-600 transition-all shadow-sm">
-                                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"></path></svg>
                                                         WhatsApp
                                                     </a>
                                                 ` : `<span class="text-slate-400 italic">No disponible</span>`}
+                                            </td>
+                                            <td class="p-3 text-center">
+                                                ${estadoExc === 'PENDIENTE' 
+                                                    ? `<button disabled class="bg-slate-100 text-slate-400 px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-not-allowed border border-slate-200">⌛ Escalado (Pendiente)</button>`
+                                                    : `<button onclick="escalarAlumno(this, '${safeName}', '${safeEntity}')" class="bg-amber-500 text-white hover:bg-amber-600 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all shadow-sm">⚠️ Escalar Excepción</button>`
+                                                }
                                             </td>
                                         </tr>
                                     `;
@@ -430,20 +442,46 @@
                             </tbody>
                         </table>
                     </div>
+                    
+                    ${viewMode === 'meta' && removedList.length > 0 ? `
+                        <details class="mt-4 border border-slate-200 rounded-xl bg-slate-50 group">
+                            <summary class="p-4 text-xs font-bold text-slate-600 cursor-pointer flex justify-between items-center hover:bg-slate-100 transition-colors rounded-xl group-open:rounded-b-none group-open:border-b border-slate-200">
+                                <span class="flex items-center gap-2">
+                                    <span class="text-emerald-600">✅</span> Trainees Excluidos por Administración
+                                    <span class="bg-slate-200 text-slate-500 px-2 py-0.5 rounded-full text-[10px]">${removedList.length}</span>
+                                </span>
+                                <svg class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </summary>
+                            <div class="p-4 bg-slate-50 rounded-b-xl">
+                                <ul class="space-y-2">
+                                    ${removedList.map(r => `
+                                        <li class="text-xs text-slate-500 flex justify-between items-center p-3 bg-white rounded-lg border border-slate-100 shadow-sm">
+                                            <div>
+                                                <span class="font-semibold text-slate-700 block">${r[f.nombre.value] || 'Sin Nombre'}</span>
+                                                ${r[f.comentarioKath.value] ? `<span class="text-[10px] text-slate-400 mt-0.5 block italic">Nota de Kath: ${r[f.comentarioKath.value]}</span>` : ''}
+                                            </div>
+                                            <span class="text-[10px] bg-green-100 text-green-700 px-2 py-1 rounded font-bold uppercase tracking-wide shrink-0">Excepción Aprobada</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        </details>
+                    ` : ''}
 
-                    <!-- Datos tabulados en formato TSV ocultos para la funcionalidad de copiado -->
                     <div class="tsv-data hidden">${generateTSVData(filteredList)}</div>
 
-                    <div class="mt-4 pt-4 border-t border-slate-100 flex items-center text-[10px] font-bold text-slate-400 uppercase">
-                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                        ${filteredList.length} Alumnos identificados
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase">
+                        <div class="flex items-center">
+                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            ${filteredList.length} Alumnos identificados activos
+                        </div>
                     </div>
                 </div>
             `;
             return card;
         }
 
-        // --- Copiado inteligente adaptado a datos tabulares (TSV) ---
+        // --- Copiado inteligente ---
         window.copyMsg = (btn) => {
             const tsvDataEl = btn.closest('.p-6').querySelector('.tsv-data');
             const dataToCopy = tsvDataEl ? tsvDataEl.textContent : '';
@@ -463,6 +501,52 @@
                 span.textContent = original;
                 btn.classList.replace('bg-green-600', 'bg-indigo-600');
             }, 2000);
+        };
+
+        // --- Sistema de Escalado de Excepciones Asíncrono Hacia Google Web App ---
+        window.escalarAlumno = async (buttonElement, estudianteNombre, coachNombre) => {
+            const razon = prompt(`Ingresa la razón o motivo del descarte para el estudiante ${estudianteNombre}:`);
+            if (!razon || razon.trim() === '') return;
+
+            // Bloquear interfaz para dar feedback inmediato al Coach
+            const originalClass = buttonElement.className;
+            const originalHTML = buttonElement.innerHTML;
+            
+            buttonElement.innerHTML = '⌛ Enviando Escalado...';
+            buttonElement.className = "bg-slate-200 text-slate-400 px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-not-allowed border border-slate-300";
+            buttonElement.disabled = true;
+
+            try {
+                // Modo no-cors estricto para evitar bloqueos por políticas del navegador
+                await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify({
+                        estudiante: estudianteNombre,
+                        coach: coachNombre,
+                        motivo: razon.trim()
+                    })
+                });
+
+                // Mutación inmediata del estado en la memoria local 
+                const f = fieldConfig;
+                const studentData = activeData.find(s => s[f.nombre.value] === estudianteNombre && s[f.coach.value] === coachNombre);
+                if (studentData) {
+                    studentData[f.estadoExcepcion.value] = 'PENDIENTE';
+                }
+
+                // Renderizado reactivo completo de las tablas para aplicar los bloqueos visuales
+                renderResults();
+
+            } catch (error) {
+                console.error("Error al escalar excepción:", error);
+                alert("Ocurrió un error al intentar enviar la solicitud. Por favor revisa tu conexión e intenta de nuevo.");
+                
+                // Si falla la red, liberamos el botón para reintentos
+                buttonElement.innerHTML = originalHTML;
+                buttonElement.className = originalClass;
+                buttonElement.disabled = false;
+            }
         };
     </script>
 </body>
